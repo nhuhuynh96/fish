@@ -14,7 +14,7 @@ type Measurer interface {
 	JobRunning() bool
 }
 
-var scheduledSensors = []string{"temp", "ph", "tds"}
+var scheduledSensors = []string{"temp", "ph", "do", "tds"}
 
 type deviceState struct {
 	cfg     fish.MeasureSchedule
@@ -35,6 +35,8 @@ func (st *deviceState) interval(sensor string) int {
 		return st.cfg.TempInterval
 	case "ph":
 		return st.cfg.PhInterval
+	case "do":
+		return st.cfg.DoInterval
 	case "tds":
 		return st.cfg.TdsInterval
 	}
@@ -73,8 +75,8 @@ func (s *Scheduler) Load(ctx context.Context) error {
 	defer s.mu.Unlock()
 	for _, cfg := range list {
 		s.devices[cfg.DeviceID] = newState(cfg, now)
-		log.Printf("[Backend Scheduler] Nạp lịch [%s]: Auto=%v temp=%s ph=%s tds=%s",
-			cfg.DeviceID, cfg.AutoEnabled, describe(cfg.TempInterval), describe(cfg.PhInterval), describe(cfg.TdsInterval))
+		log.Printf("[Backend Scheduler] Nạp lịch [%s]: Auto=%v temp=%s ph=%s do=%s tds=%s",
+			cfg.DeviceID, cfg.AutoEnabled, describe(cfg.TempInterval), describe(cfg.PhInterval), describe(cfg.DoInterval), describe(cfg.TdsInterval))
 	}
 	return nil
 }
@@ -91,8 +93,8 @@ func (s *Scheduler) SetDeviceSchedule(ctx context.Context, cfg fish.MeasureSched
 		}
 	}
 	s.devices[cfg.DeviceID] = newState(cfg, cfg.UpdatedAt)
-	log.Printf("[Backend Scheduler] Đã lưu lịch [%s]: Auto=%v ph=%s tds=%s | xả %ds, bơm tối đa %ds, chờ %ds",
-		cfg.DeviceID, cfg.AutoEnabled, describe(cfg.PhInterval), describe(cfg.TdsInterval), cfg.DrainS, cfg.FillMaxS, cfg.SettleS)
+	log.Printf("[Backend Scheduler] Đã lưu lịch [%s]: Auto=%v ph=%s do=%s tds=%s | xả %ds, bơm tối đa %ds, chờ %ds",
+		cfg.DeviceID, cfg.AutoEnabled, describe(cfg.PhInterval), describe(cfg.DoInterval), describe(cfg.TdsInterval), cfg.DrainS, cfg.FillMaxS, cfg.SettleS)
 	out := cfg
 	return &out, nil
 }

@@ -43,7 +43,7 @@ export const api = {
     return json.data || [];
   },
 
-  async triggerMeasure(deviceId, sensors = ['ph', 'temp', 'tds']) {
+  async triggerMeasure(deviceId, sensors = ['ph', 'do', 'tds']) {
     const res = await fetch(`${API_BASE}/devices/${deviceId}/measure`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,7 +71,7 @@ export const api = {
   },
 
   async setSchedule(deviceId, {
-    autoEnabled, tempInterval, phInterval, turbInterval, tdsInterval, fillMaxS, drainS, settleS,
+    autoEnabled, tempInterval, phInterval, turbInterval, tdsInterval, doInterval, fillMaxS, drainS, settleS,
   }) {
     const res = await fetch(`${API_BASE}/devices/${deviceId}/schedule`, {
       method: 'POST',
@@ -82,6 +82,7 @@ export const api = {
         ph_interval: Number(phInterval),
         turb_interval: Number(turbInterval),
         tds_interval: Number(tdsInterval),
+        do_interval: Number(doInterval),
         fill_max_s: Number(fillMaxS),
         drain_s: Number(drainS),
         settle_s: Number(settleS),

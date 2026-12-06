@@ -18,6 +18,10 @@ type Measurement struct {
 	TDS         *float64 `json:"tds,omitempty"`
 	PHRaw       *float64 `json:"ph_raw,omitempty"`  // pH cảm biến RS485 trả về, trước hiệu chỉnh
 	PHTemp      *float64 `json:"ph_temp,omitempty"` // nhiệt độ đo trong cảm biến pH RS485; Temperature là DS18B20
+	// DO từ cảm biến SN-3002-LDO trên bo ph (RS485 addr 2).
+	DOMgL           *float64 `json:"do_mg_l,omitempty"`
+	DOSaturationPct *float64 `json:"do_saturation_pct,omitempty"`
+	DOTempC         *float64 `json:"do_temp_c,omitempty"`
 	// Nhiệt độ nước dùng để hiển thị và phân tích: ưu tiên PHTemp, thiếu mới dùng DS18B20. Không lưu DB.
 	WaterTemp        *float64  `json:"water_temp"`
 	TempSource       string    `json:"temp_source,omitempty"` // "ph" hoặc "ds18b20"

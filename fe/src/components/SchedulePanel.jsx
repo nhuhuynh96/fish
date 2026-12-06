@@ -26,6 +26,7 @@ const clampSeconds = (value, fallback, max) => {
 export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto }) {
   const [autoEnabled, setAutoEnabled] = useState(false);
   const [phInterval, setPhInterval] = useState(1800);
+  const [doInterval, setDoInterval] = useState(1800);
   const [tdsInterval, setTdsInterval] = useState(3600);
   const [drainS, setDrainS] = useState(120);
   const [fillMaxS, setFillMaxS] = useState(120);
@@ -44,6 +45,7 @@ export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto })
         if (!active || !sched) return;
         setAutoEnabled(!!sched.auto_enabled);
         if (typeof sched.ph_interval === 'number') setPhInterval(sched.ph_interval);
+        if (typeof sched.do_interval === 'number') setDoInterval(sched.do_interval);
         if (typeof sched.tds_interval === 'number') setTdsInterval(sched.tds_interval);
         if (sched.drain_s > 0) setDrainS(sched.drain_s);
         if (sched.fill_max_s > 0) setFillMaxS(sched.fill_max_s);
@@ -58,8 +60,9 @@ export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto })
     return () => { active = false; };
   }, [deviceId]);
 
-  const applyPreset = (ph, tds) => {
+  const applyPreset = (ph, doSec, tds) => {
     setPhInterval(ph);
+    setDoInterval(doSec);
     setTdsInterval(tds);
   };
 
@@ -74,6 +77,7 @@ export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto })
         tempInterval: -1,
         phInterval: asInterval(phInterval),
         turbInterval: -1,
+        doInterval: asInterval(doInterval),
         tdsInterval: asInterval(tdsInterval),
         drainS: clampSeconds(drainS, 120, 300),
         fillMaxS: clampSeconds(fillMaxS, 120, 300),
@@ -145,7 +149,7 @@ export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto })
       </div>
 
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
-        Auto: xả nước cũ theo thời gian, kiểm tra phao đã tắt, bơm tới khi phao đầy, chờ nước ổn định, đo pH và nhiệt độ (cảm biến RS485), rồi TDS.
+        Auto: xả nước cũ theo thời gian, kiểm tra phao đã tắt, bơm tới khi phao đầy, chờ nước ổn định, đo pH, DO rồi TDS.
         Đo xong không xả để đầu dò pH luôn ngập nước.
       </p>
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
@@ -160,25 +164,25 @@ export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto })
             type="button"
             className="btn btn-secondary"
             style={{ padding: '6px 12px', fontSize: '12px' }}
-            onClick={() => applyPreset(1800, 3600)}
+            onClick={() => applyPreset(1800, 1800, 3600)}
           >
-            ⏱️ Tiêu chuẩn (pH 30p - TDS 60p)
+            Tiêu chuẩn (pH/DO 30p - TDS 60p)
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             style={{ padding: '6px 12px', fontSize: '12px' }}
-            onClick={() => applyPreset(0, -1)}
+            onClick={() => applyPreset(0, 0, -1)}
           >
-            ⚡ Chỉ pH liên tục
+            Chỉ pH + DO liên tục
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             style={{ padding: '6px 12px', fontSize: '12px' }}
-            onClick={() => applyPreset(3600, 7200)}
+            onClick={() => applyPreset(3600, 3600, 7200)}
           >
-            🔋 Tiết kiệm (pH 1h - TDS 2h)
+            Tiết kiệm (pH/DO 1h - TDS 2h)
           </button>
         </div>
       </div>
@@ -218,7 +222,31 @@ export default function SchedulePanel({ deviceId, onSetSchedule, onToggleAuto })
 
           <div className="form-group" style={{ margin: 0 }}>
             <label style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-              💎 TDS (giây)
+              DO oxy (giây)
+            </label>
+            <input
+              type="number"
+              min="-1"
+              step="1"
+              value={doInterval}
+              onChange={(e) => setDoInterval(e.target.value)}
+              className="form-input"
+              style={{
+                width: '100%',
+                padding: '8px 10px',
+                borderRadius: '8px',
+                background: 'rgba(15, 23, 42, 0.6)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: '#fff',
+                fontSize: '13px',
+              }}
+            />
+            <span style={{ fontSize: '10px', color: 'var(--text-dim)' }}>{describeInterval(doInterval)}</span>
+          </div>
+
+          <div className="form-group" style={{ margin: 0 }}>
+            <label style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+              TDS (giây)
             </label>
             <input
               type="number"

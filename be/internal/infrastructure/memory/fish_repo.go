@@ -110,6 +110,11 @@ func (s *Store) GetLatestMeasurement(ctx context.Context, deviceID string) (*fis
 			merged.TurbidityAdc = m.TurbidityAdc
 			merged.TurbidityVoltage = m.TurbidityVoltage
 		}
+		if m.DOMgL != nil && merged.DOMgL == nil {
+			merged.DOMgL = m.DOMgL
+			merged.DOSaturationPct = m.DOSaturationPct
+			merged.DOTempC = m.DOTempC
+		}
 		for _, name := range m.Sensors {
 			if !seen[name] {
 				seen[name] = true

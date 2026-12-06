@@ -31,9 +31,10 @@ type sensorTiming struct {
 	IntervalMs int
 }
 
-// pH và TDS cùng ở bo ph. pH RS485 cấp điện liên tục nên không cần làm ấm; TDS chỉ có điện lúc đọc.
+// pH/DO/TDS cùng ở bo ph. pH và DO RS485 cấp điện liên tục nên không cần làm ấm; TDS chỉ có điện lúc đọc.
 var sensorTimings = map[string]sensorTiming{
 	"ph":  {Samples: 10, IntervalMs: 500},
+	"do":  {Samples: 10, IntervalMs: 500},
 	"tds": {Warmup: 5 * time.Second, Samples: 20, IntervalMs: 100},
 }
 
@@ -228,12 +229,12 @@ func (s *Service) runManualMeasure(sensors []string) {
 	s.recordJob(ctx, sensorDeviceID, "job_done", "Đo xong.")
 }
 
-// TDS: bật nguồn, chờ làm ấm, đọc, rồi luôn tắt nguồn. pH không bật tắt nguồn.
+// TDS: bật nguồn, chờ làm ấm, đọc, rồi luôn tắt nguồn. pH và DO không bật tắt nguồn.
 func (s *Service) measureSensor(ctx context.Context, action string) (err error) {
 	t := sensorTimings[action]
 	label := sensorLabel(action)
-	if action == "ph" {
-		s.recordJob(ctx, sensorDeviceID, "measure", "Đo pH (RS485).")
+	if action == "ph" || action == "do" {
+		s.recordJob(ctx, sensorDeviceID, "measure", fmt.Sprintf("Đo %s (RS485).", label))
 		return s.measureOne(ctx, action, t)
 	}
 	// Tắt cả khi lệnh bật lỗi: mất phản hồi không có nghĩa là mạch chưa bật.
@@ -417,6 +418,8 @@ func sensorLabel(action string) string {
 	switch action {
 	case "ph":
 		return "pH"
+	case "do":
+		return "DO"
 	case "tds":
 		return "TDS"
 	default:
@@ -424,7 +427,7 @@ func sensorLabel(action string) string {
 	}
 }
 
-// Thứ tự cố định pH rồi TDS: pH phải đọc khi que TDS chưa có điện.
+// Thứ tự cố định pH → DO → TDS: RS485 đọc trước khi que TDS có điện.
 // Nhiệt độ đo kèm pH trong cảm biến RS485, nên yêu cầu nhiệt độ được đọc bằng lệnh pH.
 func normalizeSensors(sensors []string) []string {
 	seen := map[string]bool{}
@@ -433,15 +436,18 @@ func normalizeSensors(sensors []string) []string {
 		switch strings.ToLower(strings.TrimSpace(raw)) {
 		case "all", "tat_ca", "measure_all":
 			add("ph")
+			add("do")
 			add("tds")
 		case "ph", "temp", "temperature", "nhiet_do":
 			add("ph")
+		case "do", "oxy", "oxygen", "do_mg_l":
+			add("do")
 		case "tds":
 			add("tds")
 		}
 	}
 	var out []string
-	for _, name := range []string{"ph", "tds"} {
+	for _, name := range []string{"ph", "do", "tds"} {
 		if seen[name] {
 			out = append(out, name)
 		}

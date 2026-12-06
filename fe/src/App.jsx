@@ -41,6 +41,7 @@ function mergeMeasurement(prev, incoming) {
   const merged = { ...prev, ...incoming };
   const fields = [
     'temperature', 'ph', 'tds', 'ph_temp', 'water_temp', 'temp_source',
+    'do_mg_l', 'do_saturation_pct', 'do_temp_c',
     'ph_raw', 'ph_adc', 'ph_voltage', 'tds_adc', 'tds_voltage',
   ];
   for (const f of fields) {

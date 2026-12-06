@@ -127,6 +127,9 @@ func (s *Service) GetPondLatest(ctx context.Context) (*fish.Measurement, error) 
 		if ph.TDS != nil {
 			merged.TDS, merged.TDSAdc, merged.TDSVoltage = ph.TDS, ph.TDSAdc, ph.TDSVoltage
 		}
+		if ph.DOMgL != nil {
+			merged.DOMgL, merged.DOSaturationPct, merged.DOTempC = ph.DOMgL, ph.DOSaturationPct, ph.DOTempC
+		}
 		if ph.CreatedAt.After(merged.CreatedAt) {
 			merged.CreatedAt = ph.CreatedAt
 		}

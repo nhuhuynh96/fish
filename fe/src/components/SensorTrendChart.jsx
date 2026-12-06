@@ -12,6 +12,7 @@ import { waterTemp } from '../utils/temperature';
 
 const SERIES = [
   { key: 'ph', name: 'pH', color: '#34d399', unit: '', domain: [0, 14], digits: 2 },
+  { key: 'do_mg_l', name: 'DO', color: '#38bdf8', unit: 'mg/L', domain: ['auto', 'auto'], digits: 2 },
   { key: 'tds', name: 'TDS', color: '#818cf8', unit: 'ppm', domain: ['auto', 'auto'], digits: 0 },
   { key: 'temperature', name: 'Nhiệt độ', color: '#f87171', unit: '°C', digits: 1, fixedRange: [25, 30], step: 0.5 },
 ];
@@ -39,23 +40,25 @@ function buildChartRows(history) {
   if (!history?.length) return [];
 
   const chronological = [...history].reverse();
-  const last = { ph: null, tds: null, temperature: null };
+  const last = { ph: null, do_mg_l: null, tds: null, temperature: null };
   const rows = [];
 
   for (const m of chronological) {
     const t = m.created_at || null;
     if (m.ph != null) last.ph = m.ph;
+    if (m.do_mg_l != null) last.do_mg_l = m.do_mg_l;
     if (m.tds != null) last.tds = m.tds;
     const temp = waterTemp(m);
     if (temp != null) last.temperature = temp;
 
-    const hasAny = m.ph != null || m.tds != null || temp != null;
+    const hasAny = m.ph != null || m.do_mg_l != null || m.tds != null || temp != null;
     if (!hasAny) continue;
 
     rows.push({
       t,
       label: formatTick(t),
       ph: last.ph,
+      do_mg_l: last.do_mg_l,
       tds: last.tds,
       temperature: last.temperature,
     });
@@ -145,7 +148,7 @@ export default function SensorTrendChart({ history }) {
         </svg>
         Biến Thiên Chỉ Số
         <span className="trend-chart-meta">
-          {rows.length > 0 ? `${rows.length} điểm (pH · TDS · nhiệt độ)` : 'Chưa có dữ liệu'}
+          {rows.length > 0 ? `${rows.length} điểm (pH · DO · TDS · nhiệt độ)` : 'Chưa có dữ liệu'}
         </span>
       </div>
 

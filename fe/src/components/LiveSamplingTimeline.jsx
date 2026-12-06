@@ -4,7 +4,7 @@ export default function LiveSamplingTimeline({ jobPhase, latestEvent }) {
   const steps = [
     { key: 'drain', label: '1. Xả nước cũ', desc: 'Theo thời gian' },
     { key: 'fill', label: '2. Bơm đầy + chờ ổn định', desc: 'Tới khi phao đầy' },
-    { key: 'measure', label: '3. Đo', desc: 'pH + nhiệt độ, rồi TDS' },
+    { key: 'measure', label: '3. Đo', desc: 'pH → DO → TDS' },
   ];
 
   const getStepStatus = (index) => {
@@ -23,7 +23,7 @@ export default function LiveSamplingTimeline({ jobPhase, latestEvent }) {
         Tiến Trình Đo Cảm Biến
       </div>
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px' }}>
-        Lịch đo tự động: xả nước cũ theo thời gian, kiểm tra phao đã tắt, bơm nước mới tới khi phao đầy, chờ nước ổn định, đo pH và nhiệt độ (cảm biến RS485), rồi TDS. Đo xong giữ nước trong bình để đầu dò pH luôn ngập. Thời gian xả, bơm, chờ chỉnh trong tab lịch đo.
+        Lịch đo tự động: xả nước cũ theo thời gian, kiểm tra phao đã tắt, bơm nước mới tới khi phao đầy, chờ nước ổn định, đo pH rồi DO (RS485), rồi TDS. Đo xong giữ nước trong bình để đầu dò pH luôn ngập. Thời gian xả, bơm, chờ chỉnh trong tab lịch đo.
       </p>
 
       <div className="timeline-stepper">

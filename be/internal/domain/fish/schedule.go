@@ -27,6 +27,7 @@ type MeasureSchedule struct {
 	PhInterval   int    `json:"ph_interval"`
 	TurbInterval int    `json:"turb_interval"`
 	TdsInterval  int    `json:"tds_interval"`
+	DoInterval   int    `json:"do_interval"`
 	// Bơm nạp dừng khi phao đầy hoặc hết FillMaxS; xả chạy đủ DrainS; chờ SettleS rồi đo.
 	FillMaxS  int       `json:"fill_max_s"`
 	DrainS    int       `json:"drain_s"`
@@ -53,6 +54,7 @@ func DefaultMeasureSchedule(deviceID string) *MeasureSchedule {
 		PhInterval:   1800,
 		TurbInterval: IntervalOff,
 		TdsInterval:  3600,
+		DoInterval:   1800,
 		FillMaxS:     DefaultFillMaxS,
 		DrainS:       DefaultDrainS,
 		SettleS:      DefaultSettleS,
@@ -82,6 +84,7 @@ func (s *MeasureSchedule) Normalize() *MeasureSchedule {
 	s.PhInterval = NormalizeInterval(s.PhInterval)
 	s.TurbInterval = NormalizeInterval(s.TurbInterval)
 	s.TdsInterval = NormalizeInterval(s.TdsInterval)
+	s.DoInterval = NormalizeInterval(s.DoInterval)
 	s.FillMaxS = clampSeconds(s.FillMaxS, DefaultFillMaxS, MaxPumpS)
 	s.DrainS = clampSeconds(s.DrainS, DefaultDrainS, MaxPumpS)
 	if s.SettleS < 0 {

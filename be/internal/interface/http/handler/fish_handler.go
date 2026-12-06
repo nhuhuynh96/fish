@@ -148,6 +148,7 @@ func (h *FishHandler) SetSchedule(c *gin.Context) {
 		PhInterval   *int  `json:"ph_interval"`
 		TurbInterval *int  `json:"turb_interval"`
 		TdsInterval  *int  `json:"tds_interval"`
+		DoInterval   *int  `json:"do_interval"`
 		// Thời gian của lượt đo (giây): bơm nạp tối đa, xả, chờ ổn định.
 		FillMaxS *int `json:"fill_max_s"`
 		DrainS   *int `json:"drain_s"`
@@ -177,6 +178,9 @@ func (h *FishHandler) SetSchedule(c *gin.Context) {
 	}
 	if req.TdsInterval != nil {
 		cfg.TdsInterval = *req.TdsInterval
+	}
+	if req.DoInterval != nil {
+		cfg.DoInterval = *req.DoInterval
 	}
 	if req.FillMaxS != nil {
 		cfg.FillMaxS = *req.FillMaxS

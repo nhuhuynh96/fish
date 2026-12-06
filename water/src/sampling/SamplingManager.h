@@ -33,10 +33,17 @@ private:
 
     bool floatFull = false;
     bool floatRaw = false;
-    unsigned long floatRawSince = 0;
+    int floatScore = 0;
+    unsigned long floatSampleAt = 0;
+    uint32_t floatRawChanges = 0;
     bool mqttWasConnected = false;
 
-    const unsigned long FLOAT_DEBOUNCE_MS = 800;
+    // Mỗi 20 ms cộng/trừ điểm theo mức chân phao; đủ 35/40 mới đổi trạng thái (khoảng 0,7 s nếu tín hiệu sạch).
+    // Dây phao hở hay nhiễu, nên không đòi chân đứng yên liên tục như kiểu chống rung thường.
+    const unsigned long FLOAT_SAMPLE_MS = 20;
+    const int FLOAT_SCORE_MAX = 40;
+    const int FLOAT_SCORE_ON = 35;
+    const int FLOAT_SCORE_OFF = 5;
 
     const uint8_t INLET_PUMP_PIN = 18;
     const uint8_t DRAIN_PUMP_PIN = 19;

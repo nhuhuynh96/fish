@@ -165,6 +165,10 @@ func initSchema(db *sql.DB) error {
 		`ALTER TABLE measure_schedule ADD COLUMN IF NOT EXISTS fill_max_s INT NOT NULL DEFAULT 120`,
 		`ALTER TABLE measure_schedule ADD COLUMN IF NOT EXISTS drain_s INT NOT NULL DEFAULT 120`,
 		`ALTER TABLE measure_schedule ADD COLUMN IF NOT EXISTS settle_s INT NOT NULL DEFAULT 45`,
+		`ALTER TABLE measurements ADD COLUMN IF NOT EXISTS do_mg_l DOUBLE PRECISION`,
+		`ALTER TABLE measurements ADD COLUMN IF NOT EXISTS do_saturation_pct DOUBLE PRECISION`,
+		`ALTER TABLE measurements ADD COLUMN IF NOT EXISTS do_temp_c DOUBLE PRECISION`,
+		`ALTER TABLE measure_schedule ADD COLUMN IF NOT EXISTS do_interval INT NOT NULL DEFAULT 1800`,
 	}
 	for _, m := range migrations {
 		if _, err := db.Exec(m); err != nil {

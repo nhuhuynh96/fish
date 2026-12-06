@@ -58,10 +58,13 @@ static bool parseState(JsonVariantConst v, bool &on) {
 }
 
 // {"action":"ph","samples":10,"interval_ms":500}
+// {"action":"do","samples":10,"interval_ms":500}  // DO RS485 addr do_addr (mặc định 2)
 // {"action":"power","sensor":"tds"|"all","state":true|false,"max_on_s":300} | {"action":"power_status"}
 // {"action":"tds","samples":20,"interval_ms":100}
-// {"action":"modbus_config","addr":1,"baud":9600,"fc":3,"ph_reg":0,"ph_scale":0.01,"temp_reg":-1,"temp_scale":0.1,"de_pin":-1}
-// {"action":"get_config"} | {"action":"read_regs","start":0,"count":10,"fc":3} | {"action":"scan"}
+// {"action":"modbus_config","addr":1,"do_addr":2,"baud":4800,...}
+// {"action":"get_config"} | {"action":"read_regs","start":0,"count":10,"fc":3}
+// {"action":"write_reg","reg":2000,"value":2}  // 0x07D0 = địa chỉ slave (DO/pH Renke)
+// {"action":"scan"}
 void handleMqttCommand(const String &msg) {
     JsonDocument doc;
     if (deserializeJson(doc, msg)) {
@@ -80,6 +83,10 @@ void handleMqttCommand(const String &msg) {
     LOGF("[Command] action=%s\n", action.c_str());
     if (action == "ph" || action == "measure" || action == "measure_all" || action == "all") {
         phManager.requestRead(doc["samples"] | 0, doc["interval_ms"] | 0);
+        return;
+    }
+    if (action == "do" || action == "oxy" || action == "oxygen") {
+        phManager.requestDo(doc["samples"] | 0, doc["interval_ms"] | 0);
         return;
     }
     if (action == "tds") {
@@ -113,6 +120,14 @@ void handleMqttCommand(const String &msg) {
     }
     if (action == "read_regs") {
         phManager.requestRegs(doc["start"] | 0, doc["count"] | 10, doc["fc"] | 0);
+        return;
+    }
+    if (action == "write_reg") {
+        if (doc["reg"].isNull() || doc["value"].isNull()) {
+            publishCommandError("Lệnh write_reg cần reg và value. Ví dụ đổi địa chỉ DO: {\"action\":\"write_reg\",\"reg\":2000,\"value\":2}");
+            return;
+        }
+        phManager.requestWriteReg(doc["reg"].as<int>(), doc["value"].as<int>());
         return;
     }
     if (action == "scan") {
@@ -251,6 +266,7 @@ void loop() {
             doc["power"]["tds"] = tdsManager.isPowered();
             doc["modbus_ok"] = phManager.lastReadOk();
             if (!isnan(phManager.lastPh())) doc["last_ph"] = phManager.lastPh();
+            if (!isnan(phManager.lastDo())) doc["last_do"] = phManager.lastDo();
             String telemetry;
             serializeJson(doc, telemetry);
             mqttHandler.publish("telemetry", telemetry);

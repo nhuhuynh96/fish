@@ -19,8 +19,9 @@ export default function ControlPanel({
   };
 
   const availableSensors = [
-    { id: 'ph', label: '🧪 pH + nhiệt độ' },
-    { id: 'tds', label: '💎 Chất rắn (TDS)' },
+    { id: 'ph', label: 'pH + nhiệt độ' },
+    { id: 'do', label: 'Oxy hòa tan (DO)' },
+    { id: 'tds', label: 'Chất rắn (TDS)' },
   ];
 
   const toggleSensor = (id) => {
@@ -35,7 +36,7 @@ export default function ControlPanel({
 
   const handleMeasureAll = async () => {
     setLoading(true);
-    await onMeasure(['ph', 'tds']);
+    await onMeasure(['ph', 'do', 'tds']);
     setLoading(false);
   };
 
@@ -83,10 +84,10 @@ export default function ControlPanel({
           onClick={handleMeasureAll}
           disabled={loading}
         >
-          🚀 Đo Toàn Bộ Chỉ Số (pH + nhiệt độ + TDS)
+          Đo Toàn Bộ Chỉ Số (pH + DO + TDS)
         </button>
         <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>
-          Không chỉnh mực nước. pH và nhiệt độ đọc trên cảm biến RS485 (khoảng 5 giây), sau đó TDS bật nguồn, chờ 5 giây, đọc rồi tắt. Kết quả đủ sau khoảng 15 giây.
+          Không chỉnh mực nước. pH rồi DO đọc trên RS485 (khoảng 10 giây), sau đó TDS bật nguồn, chờ 5 giây, đọc rồi tắt.
         </div>
       </div>
 

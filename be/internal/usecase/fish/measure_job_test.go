@@ -141,6 +141,7 @@ var refreshCmds = []string{"drain:120", "float", "inlet:120"}
 
 var allSensorsCmds = []string{
 	"measure:ph@ph",
+	"measure:do@ph",
 	"power:tds:on", "measure:tds@ph", "power:tds:off",
 }
 
@@ -243,8 +244,8 @@ func TestSetPump_RejectsStartWhileJobRunning(t *testing.T) {
 }
 
 func TestNormalizeSensors_TempReadWithPHBeforeTDS(t *testing.T) {
-	got := strings.Join(normalizeSensors([]string{"temp", "tds", "ph"}), ",")
-	if got != "ph,tds" {
+	got := strings.Join(normalizeSensors([]string{"temp", "tds", "ph", "do"}), ",")
+	if got != "ph,do,tds" {
 		t.Fatalf("thứ tự sai: %s", got)
 	}
 }

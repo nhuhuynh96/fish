@@ -68,7 +68,9 @@ Chỉ một phao, lắp ở mực "đầy" (đủ ngập cả ba que đo). Phao 
                └── 100 nF ── GND
 ```
 
-Firmware đã bật điện trở kéo lên bên trong, nhưng điện trở đó khoảng 45 kΩ, yếu khi dây phao dài và chạy gần dây bơm. Điện trở 10 kΩ lên 3V3 và tụ 100 nF xuống GND, đặt sát chân ESP32, giúp phao không nhảy sai khi bơm chạy. Firmware chỉ đổi trạng thái phao khi chân giữ nguyên 800 ms.
+Firmware đã bật điện trở kéo lên bên trong, nhưng điện trở đó khoảng 45 kΩ, yếu khi dây phao dài và chạy gần dây bơm. Điện trở 10 kΩ lên 3V3 và tụ 100 nF xuống GND, đặt sát chân ESP32, giúp phao không nhảy sai khi bơm chạy. **Nên gắn**: không có hai linh kiện này, lúc phao hở (chưa đầy) chân GPIO 17 nhảy liên tục.
+
+Firmware lấy mẫu chân phao mỗi 20 ms, cộng điểm khi báo đầy, trừ khi báo chưa đầy (0–40 điểm); từ 35 điểm mới coi là đầy, xuống 5 điểm mới coi là tắt (khoảng 0,7 giây nếu tín hiệu sạch). Sự kiện `water_level` kèm `float_score` và `float_raw_changes` (số lần chân đổi mức từ lần hỏi trước): số này lớn khi phao đứng yên nghĩa là dây phao đang nhiễu.
 
 GPIO 4 (phao 2 cũ) không còn dùng, tháo dây ra.
 

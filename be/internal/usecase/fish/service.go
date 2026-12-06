@@ -173,10 +173,13 @@ func (s *Service) HandleSensorData(ctx context.Context, deviceID string, payload
 			TempC     *float64    `json:"temp_c"` // nhiệt độ trong cảm biến pH RS485
 		} `json:"raw"`
 		Data struct {
-			Temperature *float64 `json:"temperature"`
-			PH          *float64 `json:"ph"`
-			Turbidity   *float64 `json:"turbidity"`
-			TDS         *float64 `json:"tds"`
+			Temperature     *float64 `json:"temperature"`
+			PH              *float64 `json:"ph"`
+			Turbidity       *float64 `json:"turbidity"`
+			TDS             *float64 `json:"tds"`
+			DOMgL           *float64 `json:"do_mg_l"`
+			DOSaturationPct *float64 `json:"do_saturation_pct"`
+			DOTempC         *float64 `json:"do_temp_c"`
 		} `json:"data"`
 	}
 
@@ -230,6 +233,9 @@ func (s *Service) HandleSensorData(ctx context.Context, deviceID string, payload
 	}
 	if body.DeviceID == phDeviceID {
 		m.PHTemp = body.Raw.TempC
+		m.DOMgL = body.Data.DOMgL
+		m.DOSaturationPct = body.Data.DOSaturationPct
+		m.DOTempC = body.Data.DOTempC
 	}
 
 	if err := s.repo.SaveMeasurement(ctx, m); err != nil {

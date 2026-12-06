@@ -25,15 +25,15 @@ func (s *Store) SaveMeasurement(ctx context.Context, m *fish.Measurement) error 
 			id, device_id, timestamp, status, duration_ms, sensors,
 			temperature, ph, turbidity, tds,
 			ph_adc, ph_voltage, tds_adc, tds_voltage, turbidity_adc, turbidity_voltage,
-			created_at, ph_raw, ph_temp
+			created_at, ph_raw, ph_temp, do_mg_l, do_saturation_pct, do_temp_c
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
 	`
 	_, err := s.db.ExecContext(ctx, query,
 		m.ID, m.DeviceID, m.Timestamp, m.Status, m.DurationMs,
 		pq.Array(m.Sensors), m.Temperature, m.PH, m.Turbidity, m.TDS,
 		m.PHAdc, m.PHVoltage, m.TDSAdc, m.TDSVoltage, m.TurbidityAdc, m.TurbidityVoltage,
-		m.CreatedAt, m.PHRaw, m.PHTemp,
+		m.CreatedAt, m.PHRaw, m.PHTemp, m.DOMgL, m.DOSaturationPct, m.DOTempC,
 	)
 	if err != nil {
 		return fmt.Errorf("insert measurement: %w", err)
@@ -80,6 +80,11 @@ func (s *Store) GetLatestMeasurement(ctx context.Context, deviceID string) (*fis
 			merged.TurbidityAdc = m.TurbidityAdc
 			merged.TurbidityVoltage = m.TurbidityVoltage
 		}
+		if m.DOMgL != nil && merged.DOMgL == nil {
+			merged.DOMgL = m.DOMgL
+			merged.DOSaturationPct = m.DOSaturationPct
+			merged.DOTempC = m.DOTempC
+		}
 		for _, name := range m.Sensors {
 			if !seen[name] {
 				seen[name] = true
@@ -103,7 +108,7 @@ func (s *Store) ListMeasurements(ctx context.Context, deviceID string, limit int
 		SELECT id, device_id, timestamp, status, duration_ms, sensors,
 		       temperature, ph, turbidity, tds,
 		       ph_adc, ph_voltage, tds_adc, tds_voltage, turbidity_adc, turbidity_voltage,
-		       created_at, ph_raw, ph_temp
+		       created_at, ph_raw, ph_temp, do_mg_l, do_saturation_pct, do_temp_c
 		FROM measurements
 		WHERE device_id = $1
 		ORDER BY created_at DESC
@@ -125,7 +130,7 @@ func (s *Store) ListMeasurementsSince(ctx context.Context, deviceID string, sinc
 		SELECT id, device_id, timestamp, status, duration_ms, sensors,
 		       temperature, ph, turbidity, tds,
 		       ph_adc, ph_voltage, tds_adc, tds_voltage, turbidity_adc, turbidity_voltage,
-		       created_at, ph_raw, ph_temp
+		       created_at, ph_raw, ph_temp, do_mg_l, do_saturation_pct, do_temp_c
 		FROM measurements
 		WHERE device_id = $1 AND created_at >= $2
 		ORDER BY created_at DESC
@@ -148,7 +153,7 @@ func scanMeasurements(rows *sql.Rows) ([]fish.Measurement, error) {
 			&m.ID, &m.DeviceID, &m.Timestamp, &m.Status, &m.DurationMs,
 			pq.Array(&sensors), &m.Temperature, &m.PH, &m.Turbidity, &m.TDS,
 			&m.PHAdc, &m.PHVoltage, &m.TDSAdc, &m.TDSVoltage, &m.TurbidityAdc, &m.TurbidityVoltage,
-			&m.CreatedAt, &m.PHRaw, &m.PHTemp,
+			&m.CreatedAt, &m.PHRaw, &m.PHTemp, &m.DOMgL, &m.DOSaturationPct, &m.DOTempC,
 		); err != nil {
 			return nil, err
 		}
@@ -381,13 +386,13 @@ func (s *Store) SavePondConfig(ctx context.Context, cfg *fish.PondConfig) error 
 func (s *Store) GetSchedule(ctx context.Context, deviceID string) (*fish.MeasureSchedule, error) {
 	query := `
 		SELECT device_id, auto_enabled, temp_interval, ph_interval, turb_interval, tds_interval, updated_at,
-		       fill_max_s, drain_s, settle_s
+		       fill_max_s, drain_s, settle_s, do_interval
 		FROM measure_schedule WHERE device_id = $1
 	`
 	var m fish.MeasureSchedule
 	err := s.db.QueryRowContext(ctx, query, deviceID).Scan(
 		&m.DeviceID, &m.AutoEnabled, &m.TempInterval, &m.PhInterval, &m.TurbInterval, &m.TdsInterval, &m.UpdatedAt,
-		&m.FillMaxS, &m.DrainS, &m.SettleS,
+		&m.FillMaxS, &m.DrainS, &m.SettleS, &m.DoInterval,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -405,8 +410,8 @@ func (s *Store) SaveSchedule(ctx context.Context, m *fish.MeasureSchedule) error
 	m.Normalize()
 	query := `
 		INSERT INTO measure_schedule (device_id, auto_enabled, temp_interval, ph_interval, turb_interval, tds_interval, updated_at,
-			fill_max_s, drain_s, settle_s)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			fill_max_s, drain_s, settle_s, do_interval)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
 		ON CONFLICT (device_id) DO UPDATE SET
 			fill_max_s = EXCLUDED.fill_max_s,
 			drain_s = EXCLUDED.drain_s,
@@ -416,11 +421,12 @@ func (s *Store) SaveSchedule(ctx context.Context, m *fish.MeasureSchedule) error
 			ph_interval = EXCLUDED.ph_interval,
 			turb_interval = EXCLUDED.turb_interval,
 			tds_interval = EXCLUDED.tds_interval,
+			do_interval = EXCLUDED.do_interval,
 			updated_at = EXCLUDED.updated_at
 	`
 	_, err := s.db.ExecContext(ctx, query,
 		m.DeviceID, m.AutoEnabled, m.TempInterval, m.PhInterval, m.TurbInterval, m.TdsInterval, m.UpdatedAt,
-		m.FillMaxS, m.DrainS, m.SettleS,
+		m.FillMaxS, m.DrainS, m.SettleS, m.DoInterval,
 	)
 	if err != nil {
 		return fmt.Errorf("upsert measure_schedule: %w", err)
@@ -431,7 +437,7 @@ func (s *Store) SaveSchedule(ctx context.Context, m *fish.MeasureSchedule) error
 func (s *Store) ListSchedules(ctx context.Context) ([]fish.MeasureSchedule, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT device_id, auto_enabled, temp_interval, ph_interval, turb_interval, tds_interval, updated_at,
-		       fill_max_s, drain_s, settle_s
+		       fill_max_s, drain_s, settle_s, do_interval
 		FROM measure_schedule
 	`)
 	if err != nil {
@@ -442,7 +448,7 @@ func (s *Store) ListSchedules(ctx context.Context) ([]fish.MeasureSchedule, erro
 	for rows.Next() {
 		var m fish.MeasureSchedule
 		if err := rows.Scan(&m.DeviceID, &m.AutoEnabled, &m.TempInterval, &m.PhInterval, &m.TurbInterval, &m.TdsInterval, &m.UpdatedAt,
-			&m.FillMaxS, &m.DrainS, &m.SettleS); err != nil {
+			&m.FillMaxS, &m.DrainS, &m.SettleS, &m.DoInterval); err != nil {
 			return nil, err
 		}
 		list = append(list, *m.Normalize())

@@ -71,11 +71,18 @@ ESP32-C3 GND ───── GND mạch TDS
 
 Không dùng GPIO 2, 8, 9 cho việc khác: đây là các chân quyết định chế độ khởi động.
 
-## Cảm biến đang dùng: SN-30030PH-N01-201T
+## Cảm biến đang dùng: SN-30030PH-N01-201T (pH)
 
 - Nguồn 7–30 VDC, cấp 12 V. Dây đỏ V+, đen GND, vàng A, xanh dương B.
 - Modbus: địa chỉ 1, 4800 8N1, function 3 (function 4 cũng trả cùng giá trị).
 - Thanh ghi 0 là pH × 100, thanh ghi 1 là nhiệt độ × 10 (°C). Thanh ghi 2–4 chưa rõ ý nghĩa.
+
+## Cảm biến DO: SN-3002-LDO-N01-20
+
+- Nguồn 10–30 VDC, cấp 12 V chung với pH. Nâu V+, đen GND, vàng/xanh lá A, xanh dương B — **song song** A/B với đầu pH trên cùng module RS485.
+- Modbus: địa chỉ **2** (đã đổi khỏi mặc định 1 để tránh đụng pH), 4800 8N1, function 3.
+- Thanh ghi 0–1: % bão hòa (float big-endian, 1.0 = 100%); 2–3: mg/L; 4–5: °C.
+- Firmware: `{"action":"do"}` đọc tại `do_addr` (mặc định 2). Đổi địa chỉ slave: `{"action":"write_reg","reg":2000,"value":2}` khi đang `modbus_config.addr` trỏ đúng cảm biến.
 
 Đây cũng là cấu hình mặc định của firmware.
 
@@ -99,12 +106,14 @@ Gửi vào `fish/ph/command`.
 | Lệnh | Việc |
 |---|---|
 | `{"action":"ph","samples":10,"interval_ms":500}` | Đọc pH nhiều lần (1–30, cách 100–5000 ms), lấy trung vị, gửi `sensor_data`. TDS đang có điện thì báo `sensor_error` |
+| `{"action":"do","samples":10,"interval_ms":500}` | Đọc DO (SN-3002-LDO, địa chỉ `do_addr` mặc định 2): `do_mg_l`, `do_saturation_pct`, `do_temp_c`. TDS đang có điện thì báo `sensor_error` |
 | `{"action":"power","sensor":"tds","state":true,"max_on_s":300}` | Bật nguồn TDS. `state:false` để tắt, `sensor:"all"` chỉ dùng để tắt |
 | `{"action":"power_status"}` | Trả trạng thái nguồn TDS |
 | `{"action":"tds","samples":20,"interval_ms":100}` | Đọc TDS (TDS phải đang bật), gửi `sensor_data` kèm `temp_c` |
 | `{"action":"modbus_config", ...}` | Đổi và lưu `addr`, `baud` (2400–38400), `fc` (3/4), `ph_reg`, `ph_scale`, `temp_reg` (-1 = không đọc), `temp_scale`, `de_pin` |
 | `{"action":"get_config"}` | Trả cấu hình hiện tại, sự kiện `modbus_config` |
 | `{"action":"read_regs","start":0,"count":10,"fc":3}` | Đọc thô tối đa 20 thanh ghi, sự kiện `regs` |
+| `{"action":"write_reg","reg":2000,"value":2}` | Ghi 1 thanh ghi (FC6) tới `addr` đang cấu hình. Ví dụ DO Renke: thanh ghi `0x07D0` (=2000) đổi địa chỉ slave |
 | `{"action":"scan"}` | Thử địa chỉ 1–10 ở 4800/9600/19200 baud, sự kiện `scan_result` |
 
 `sensor_data` gửi pH thô của cảm biến; backend áp hiệu chỉnh `ph = ph_gain × ph_raw + ph_offset` của device `ph`:

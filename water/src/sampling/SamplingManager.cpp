@@ -19,7 +19,8 @@ void SamplingManager::begin() {
 
     floatRaw = readFloatRaw();
     floatFull = floatRaw;
-    floatRawSince = millis();
+    floatScore = floatFull ? FLOAT_SCORE_MAX : 0;
+    floatSampleAt = millis();
 
     LOGLN("[Sampling] Relay Bơm nạp=GPIO18 | Bơm xả=GPIO19 | Phao=GPIO17");
     LOGF("[Phao] lúc khởi động GPIO17=%d (%s)\n", digitalRead(FLOAT_PIN), floatFull ? "đầy" : "chưa đầy");
@@ -48,6 +49,8 @@ void SamplingManager::emitEvent(const String &stage, const String &message) {
         doc["duration_s"] = (unsigned long)(jobDurationMs / 1000);
     }
     doc["gpio17"] = (int)digitalRead(FLOAT_PIN);
+    doc["float_score"] = floatScore;
+    doc["float_raw_changes"] = floatRawChanges;
     String payload;
     serializeJson(doc, payload);
     mqttHandler.publish("event", payload);
@@ -57,22 +60,32 @@ bool SamplingManager::readFloatRaw() const {
     return digitalRead(FLOAT_PIN) == FLOAT_ACTIVE;
 }
 
-// Phao chỉ đổi trạng thái khi chân giữ nguyên đủ FLOAT_DEBOUNCE_MS; bơm chạy làm dây phao nhiễu.
 void SamplingManager::updateFloat() {
-    bool raw = readFloatRaw();
     unsigned long now = millis();
+    if (now - floatSampleAt < FLOAT_SAMPLE_MS) return;
+    floatSampleAt = now;
+
+    bool raw = readFloatRaw();
     if (raw != floatRaw) {
         floatRaw = raw;
-        floatRawSince = now;
-        return;
+        floatRawChanges++;
     }
-    if (raw == floatFull || now - floatRawSince < FLOAT_DEBOUNCE_MS) return;
-    floatFull = raw;
+    floatScore += raw ? 1 : -1;
+    if (floatScore > FLOAT_SCORE_MAX) floatScore = FLOAT_SCORE_MAX;
+    if (floatScore < 0) floatScore = 0;
+
+    bool next = floatFull;
+    if (!floatFull && floatScore >= FLOAT_SCORE_ON) next = true;
+    if (floatFull && floatScore <= FLOAT_SCORE_OFF) next = false;
+    if (next == floatFull) return;
+    floatFull = next;
     emitEvent("float_changed", floatFull ? "Phao đầy." : "Phao tắt.");
 }
 
+// Trả kèm số lần chân phao đổi mức từ lần hỏi trước, để thấy dây phao có nhiễu không.
 void SamplingManager::publishWaterLevel() {
     emitEvent("water_level", floatFull ? "Phao đầy." : "Phao chưa đầy.");
+    floatRawChanges = 0;
 }
 
 bool SamplingManager::isInletOn() const {

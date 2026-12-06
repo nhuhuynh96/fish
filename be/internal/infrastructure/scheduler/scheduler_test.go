@@ -47,7 +47,7 @@ func TestCheckAndTrigger(t *testing.T) {
 	s := NewScheduler(m, memory.NewStore())
 	start := time.Now()
 	if _, err := s.SetDeviceSchedule(ctx, fish.MeasureSchedule{
-		DeviceID: "sensor", AutoEnabled: true, PhInterval: 0, TempInterval: 60, TdsInterval: -1, TurbInterval: -1,
+		DeviceID: "sensor", AutoEnabled: true, PhInterval: 0, DoInterval: -1, TempInterval: 60, TdsInterval: -1, TurbInterval: -1,
 	}); err != nil {
 		t.Fatal(err)
 	}

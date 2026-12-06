@@ -1,0 +1,16 @@
+# Dùng image đã build sẵn trên GHCR (không build trên Pi).
+# Ví dụ trên server:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Đăng nhập GHCR một lần (nếu package private):
+#   echo $GITHUB_TOKEN | docker login ghcr.io -u nhuhuynh96 --password-stdin
+
+services:
+  backend:
+    image: ${FISH_BACKEND_IMAGE:-ghcr.io/nhuhuynh96/fish-backend:latest}
+    pull_policy: always
+
+  frontend:
+    image: ${FISH_FRONTEND_IMAGE:-ghcr.io/nhuhuynh96/fish-frontend:latest}
+    pull_policy: always

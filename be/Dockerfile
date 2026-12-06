@@ -10,7 +10,9 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /app/api cmd/api/main.go
+# TARGETARCH do Buildx inject (arm64 trên Pi 4).
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -o /app/api cmd/api/main.go
 
 # Stage 2: Runtime
 FROM alpine:3.19
