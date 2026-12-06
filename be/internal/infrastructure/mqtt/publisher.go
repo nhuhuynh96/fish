@@ -108,3 +108,11 @@ func (p *CommandPublisher) PublishAutoToggle(ctx context.Context, deviceID strin
 	}
 	return p.client.Publish(topic, payload)
 }
+
+func (p *CommandPublisher) PublishDOCalibrate(ctx context.Context, deviceID string, point string) error {
+	_ = ctx
+	return p.publish(deviceID, map[string]any{
+		"action": "do_calibrate",
+		"point":  point,
+	})
+}

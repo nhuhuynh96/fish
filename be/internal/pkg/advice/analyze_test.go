@@ -215,6 +215,41 @@ func typesOf(actions []Action) []string {
 	return out
 }
 
+func TestAnalyze_SensorDO_WithoutKit(t *testing.T) {
+	now := time.Now()
+	history := staggeredHistory(now, 6, time.Hour, func(elapsed time.Duration) (ph, tds, turb, temp *float64) {
+		return f64(7.4), f64(400), nil, f64(28)
+	})
+	for i := range history {
+		history[i].DOMgL = f64(4.0)
+	}
+	res := AnalyzeWithKit(history, nil, Profile{Species: "ca_chinh", VolumeL: 9000}, nil)
+	if res.Current["do"] == nil || *res.Current["do"] != 4.0 {
+		t.Fatalf("sensor do=%v", res.Current["do"])
+	}
+	if res.Trend["do"].N < 3 {
+		t.Fatalf("do trend n=%d", res.Trend["do"].N)
+	}
+	if !hasType(res.Actions, "increase_aeration") {
+		t.Fatalf("oxy thấp phải gợi ý sục khí: %v", typesOf(res.Actions))
+	}
+}
+
+func TestAnalyze_SensorDO_OverridesKit(t *testing.T) {
+	now := time.Now()
+	history := staggeredHistory(now, 6, time.Hour, func(time.Duration) (ph, tds, turb, temp *float64) {
+		return f64(7.4), f64(400), nil, f64(28)
+	})
+	for i := range history {
+		history[i].DOMgL = f64(7.5)
+	}
+	kits := []fish.KitReading{{DOMGL: f64(3.0), MeasuredAt: now}}
+	res := AnalyzeWithKit(history, kits, Profile{Species: "ca_chinh"}, nil)
+	if res.Current["do"] == nil || *res.Current["do"] != 7.5 {
+		t.Fatalf("ưu tiên DO cảm biến, got %v", res.Current["do"])
+	}
+}
+
 func TestAnalyzeWithKit_AmmoniaAndDO(t *testing.T) {
 	now := time.Now()
 	history := staggeredHistory(now, 6, time.Hour, func(elapsed time.Duration) (ph, tds, turb, temp *float64) {

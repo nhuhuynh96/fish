@@ -28,6 +28,8 @@ public:
     void requestDo(int samples, int intervalMs);
     void requestRegs(int start, int count, int fc);
     void requestWriteReg(int reg, int value);
+    // point: 1 = zero (0%), 2 = sat100 (100% bão hòa). Ghi thanh ghi 0x1010 tới do_addr.
+    void requestDoCalibrate(int point);
     void requestScan();
     void applyConfig(JsonDocument &doc);
     void publishConfig();
@@ -74,7 +76,8 @@ private:
     void runRead(int samples, int intervalMs);
     void runDo(int samples, int intervalMs);
     void runRegs(int start, int count, int fc);
-    void runWriteReg(int reg, int value);
+    // addrOverride > 0 thì ghi tới địa chỉ đó; không thì dùng cfg.addr.
+    void runWriteReg(int reg, int value, int addrOverride);
     void runScan();
 
     void publishEvent(const char *stage, const String &message, JsonDocument *extra = nullptr);

@@ -105,7 +105,7 @@ func applyRules(res *Result) {
 		findingFor("temperature", "Nhiệt độ", temp, th.TempMin, th.TempMax, "°C"),
 		findingFor("ph", "pH", ph, th.PHMin, th.PHMax, ""),
 		findingFor("tds", "TDS", tds, th.TDSMin, th.TDSMax, "ppm"),
-		findingFor("do", "Oxy (kit)", do, th.DOMin, 20, "mg/L"),
+		findingFor("do", "Oxy (DO)", do, th.DOMin, 20, "mg/L"),
 		findingForTAN(tan, th.TANWarn, th.TANMax),
 		findingForNH3(nh3, th.NH3FreeWarn, th.NH3FreeMax),
 	}
@@ -175,9 +175,9 @@ func applyRules(res *Result) {
 		title := "Tăng sục khí / hạ nhiệt"
 		if doLow && !tempHigh {
 			title = "Tăng sục khí (oxy thấp)"
-			detail = fmt.Sprintf("DO kit %.1f mg/L dưới ngưỡng %.0f. Tăng sục khí, giảm cho ăn, không tắt máy sục. Đo kit lại sau 2–4 giờ.", *do.Current, th.DOMin)
+			detail = fmt.Sprintf("DO %.1f mg/L dưới ngưỡng %.0f. Tăng sục khí, giảm cho ăn, không tắt máy sục. Đo lại sau 2–4 giờ.", *do.Current, th.DOMin)
 		} else if doLow {
-			detail = fmt.Sprintf("Nước nóng và DO kit %.1f mg/L. Hạ nhiệt từ từ, tăng sục khí mạnh. Không đổ đá trực tiếp vào hồ.", *do.Current)
+			detail = fmt.Sprintf("Nước nóng và DO %.1f mg/L. Hạ nhiệt từ từ, tăng sục khí mạnh. Không đổ đá trực tiếp vào hồ.", *do.Current)
 		}
 		actions = append(actions, Action{
 			Type:   "increase_aeration",
@@ -557,7 +557,7 @@ func ruleSummary(res *Result, phLow, tdsHigh, improvingPH, improvingTDS, doLow, 
 		return "Nitrite từ test kit đang cao: lọc sinh học chưa xử lý kịp. Giảm cho ăn, tăng oxy, kiểm tra lọc."
 	}
 	if doLow {
-		return "Oxy hòa tan (kit) thấp. Tăng sục khí, hạn chế khuấy đáy, đo kit lại sau vài giờ."
+		return "Oxy hòa tan (DO) thấp. Tăng sục khí, hạn chế khuấy đáy, đo lại sau vài giờ."
 	}
 	if ras && phLow && res.Ready {
 		return "pH đang thấp. Trong RAS thường do thiếu độ kiềm (châm bicarbonate) hoặc CO₂ tích tụ (tăng tách khí). Đo KH để biết hướng xử lý."

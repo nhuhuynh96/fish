@@ -41,6 +41,7 @@ type Snapshot struct {
 	PH          *float64
 	Turbidity   *float64
 	TDS         *float64
+	DO          *float64 // mg/L từ cảm biến DO (ESP)
 }
 
 type MetricTrend struct {
@@ -77,6 +78,7 @@ type SeriesPoint struct {
 	PH          *float64 `json:"ph,omitempty"`
 	Turbidity   *float64 `json:"turbidity,omitempty"`
 	TDS         *float64 `json:"tds,omitempty"`
+	DO          *float64 `json:"do,omitempty"`
 }
 
 type KitSnapshot struct {

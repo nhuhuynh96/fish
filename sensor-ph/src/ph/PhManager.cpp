@@ -251,6 +251,22 @@ void PhManager::requestWriteReg(int reg, int value) {
     pending = JOB_WRITE;
     pendingA = reg;
     pendingB = value;
+    pendingC = 0;
+}
+
+void PhManager::requestDoCalibrate(int point) {
+    if (busy || pending != JOB_NONE) {
+        publishEvent("command_error", "Đang đọc, chưa nhận thêm lệnh.");
+        return;
+    }
+    if (point != 1 && point != 2) {
+        publishEvent("command_error", "do_calibrate cần point zero (1) hoặc sat100 (2).");
+        return;
+    }
+    pending = JOB_WRITE;
+    pendingA = 0x1010;
+    pendingB = point;
+    pendingC = cfg.doAddr;
 }
 
 void PhManager::requestScan() {
@@ -269,7 +285,7 @@ void PhManager::handle() {
     if (job == JOB_READ) runRead(pendingA, pendingB);
     if (job == JOB_DO) runDo(pendingA, pendingB);
     if (job == JOB_REGS) runRegs(pendingA, pendingB, pendingC);
-    if (job == JOB_WRITE) runWriteReg(pendingA, pendingB);
+    if (job == JOB_WRITE) runWriteReg(pendingA, pendingB, pendingC);
     if (job == JOB_SCAN) runScan();
     busy = false;
 }
@@ -450,15 +466,23 @@ void PhManager::runRegs(int start, int count, int fc) {
     publishEvent("regs", "Đọc " + String(count) + " thanh ghi từ " + String(start) + ".", &extra);
 }
 
-void PhManager::runWriteReg(int reg, int value) {
-    int err = writeRegister(cfg.addr, (uint16_t)reg, (uint16_t)value, RESPONSE_TIMEOUT_MS);
+void PhManager::runWriteReg(int reg, int value, int addrOverride) {
+    uint8_t addr = addrOverride > 0 ? (uint8_t)addrOverride : cfg.addr;
+    int err = writeRegister(addr, (uint16_t)reg, (uint16_t)value, RESPONSE_TIMEOUT_MS);
     JsonDocument extra;
-    extra["addr"] = cfg.addr;
+    extra["addr"] = addr;
     extra["reg"] = reg;
     extra["value"] = value;
     if (err != MB_OK) {
         publishEvent("sensor_error",
                      String("Ghi thanh ghi ") + String(reg) + ": " + errorText(err) + " (mã " + String(err) + ").",
+                     &extra);
+        return;
+    }
+    if (reg == 0x1010 && (value == 1 || value == 2)) {
+        const char *label = value == 1 ? "0% (zero)" : "100% bão hòa";
+        publishEvent("do_calibrate",
+                     String("Đã gửi hiệu chuẩn DO ") + label + " tới addr " + String(addr) + ".",
                      &extra);
         return;
     }

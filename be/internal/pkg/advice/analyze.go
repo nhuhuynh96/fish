@@ -60,7 +60,7 @@ func AnalyzeWithKit(history []fish.Measurement, kits []fish.KitReading, profile 
 		Thresholds:   resolved,
 		Current:      map[string]*float64{},
 		Trend:        map[string]MetricTrend{},
-		Limitations:  "Chưa đo NH3, NO2, NO3, DO, KH/GH. pH/TDS/nhiệt độ mô tả môi trường nước, không kết luận ngộ độc ammonia.",
+		Limitations:  "Chưa đo NH3, NO2, NO3, KH/GH. pH/TDS/nhiệt độ/DO cảm biến mô tả môi trường nước; amonia vẫn cần test kit.",
 		SampleWindow: "24h",
 	}
 
@@ -85,11 +85,16 @@ func AnalyzeWithKit(history []fish.Measurement, kits []fish.KitReading, profile 
 			"temperature": roundPtr(last.Temperature, 1),
 			"ph":          roundPtr(last.PH, 2),
 			"tds":         roundPtr(last.TDS, 0),
+			"do":         roundPtr(last.DO, 1),
 		}
 		res.Trend = map[string]MetricTrend{
 			"temperature": buildTrend(history, series, "temperature", 0.3, 1),
 			"ph":          buildTrend(history, series, "ph", 0.1, 2),
 			"tds":         buildTrend(history, series, "tds", 20, 0),
+			"do":         buildTrend(history, series, "do", 0.2, 1),
+		}
+		if res.Trend["do"].Current != nil {
+			res.Current["do"] = res.Trend["do"].Current
 		}
 		res.Series6h = downsample(series, last.Time.Add(-6*time.Hour), 30*time.Minute, 12)
 		res.Ready, res.Reason = readiness(res.Trend)
@@ -148,9 +153,16 @@ func applyKit(res *Result, kits []fish.KitReading, ph, temp *float64) {
 	k := latestKit(kits)
 	if k == nil {
 		for _, f := range kitFields {
+			// Giữ xu hướng DO cảm biến nếu đã có.
+			if f.metric == "do" && res.Current["do"] != nil {
+				continue
+			}
 			res.Trend[f.metric] = MetricTrend{Slope: "unknown"}
 		}
 		res.Trend["nh3_free"] = MetricTrend{Slope: "unknown"}
+		if res.Current["do"] != nil {
+			res.Limitations = "Oxy (DO) lấy từ cảm biến ESP. Amonia/NO₂/NO₃/KH chưa có — nhập test kit khi cần đánh giá độc tố."
+		}
 		return
 	}
 	stale := time.Since(k.MeasuredAt) > kitFreshFor
@@ -160,8 +172,13 @@ func applyKit(res *Result, kits []fish.KitReading, ph, temp *float64) {
 		Source:     "kit",
 	}
 
+	sensorDO := res.Current["do"] != nil
 	var latestTAN *fish.KitReading
 	for _, f := range kitFields {
+		// DO cảm biến ESP ưu tiên hơn DO nhập tay từ kit.
+		if f.metric == "do" && sensorDO {
+			continue
+		}
 		var latest *fish.KitReading
 		n := 0
 		var first, last time.Time
@@ -213,7 +230,13 @@ func applyKit(res *Result, kits []fish.KitReading, ph, temp *float64) {
 	}
 	res.Trend["nh3_free"] = MetricTrend{Current: nh3, Slope: "unknown", N: res.Trend["tan"].N}
 	if !stale {
-		res.Limitations = "Oxy, amonia, nitrite, nitrate, KH lấy từ test kit thủ công (không phải cảm biến ESP). NH₃ tự do ước lượng từ TAN + pH/nhiệt theo Emerson. Chưa đo CO₂."
+		if sensorDO {
+			res.Limitations = "Oxy (DO) lấy từ cảm biến ESP. Amonia, nitrite, nitrate, KH lấy từ test kit thủ công. NH₃ tự do ước lượng từ TAN + pH/nhiệt theo Emerson. Chưa đo CO₂."
+		} else {
+			res.Limitations = "Oxy, amonia, nitrite, nitrate, KH lấy từ test kit thủ công (không phải cảm biến ESP). NH₃ tự do ước lượng từ TAN + pH/nhiệt theo Emerson. Chưa đo CO₂."
+		}
+	} else if sensorDO {
+		res.Limitations = "Oxy (DO) lấy từ cảm biến ESP. Amonia/NO₂/NO₃/KH vẫn cần test kit khi muốn đánh giá độc tố."
 	}
 }
 

@@ -87,6 +87,10 @@ func (w *scriptWater) PublishSchedule(context.Context, string, bool, int, int, i
 	return nil
 }
 func (w *scriptWater) PublishAutoToggle(context.Context, string, bool) error { return nil }
+func (w *scriptWater) PublishDOCalibrate(_ context.Context, deviceID, point string) error {
+	w.cmds = append(w.cmds, "do_cal:"+point+"@"+deviceID)
+	return nil
+}
 
 // SettleS tính bằng mili giây trong test; sensor không cần làm ấm.
 func newScript(t *testing.T, full bool) *scriptWater {

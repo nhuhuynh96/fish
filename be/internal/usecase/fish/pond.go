@@ -43,6 +43,9 @@ func withWaterTemp(list []fish.Measurement) []fish.Measurement {
 }
 
 func isPondDevice(id string) bool {
+	if id == "pond" {
+		return true
+	}
 	for _, d := range pondDevices {
 		if d == id {
 			return true

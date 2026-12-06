@@ -64,7 +64,7 @@ const METRIC_NAME = {
   temperature: 'Nhiệt độ',
   ph: 'pH',
   tds: 'TDS',
-  do: 'Oxy (kit)',
+  do: 'Oxy (DO)',
   tan: 'NH₄/NH₃ tổng (kit)',
   nh3_free: 'NH₃ tự do',
   no2: 'Nitrite NO₂ (kit)',
@@ -151,7 +151,7 @@ export default function AdvicePanel({ deviceId, pondConfig, onPondConfigChange }
       </div>
 
       <p className="advice-lead">
-        Phân tích cần OpenAI. Tự lấy pH/TDS/nhiệt độ từ ESP và oxy, amonia, nitrite, nitrate, KH từ nhật ký test kit đã lưu.
+        Phân tích cần OpenAI. Tự lấy pH/TDS/nhiệt độ/oxy (DO) từ cảm biến ESP; amonia, nitrite, nitrate, KH từ nhật ký test kit đã lưu.
       </p>
 
       <div className="advice-profile">
@@ -228,7 +228,7 @@ export default function AdvicePanel({ deviceId, pondConfig, onPondConfigChange }
           </p>
         ) : (
           <p className="advice-field-hint" style={{ margin: 0 }}>
-            Chưa có số test kit. Vào menu <b>Test Kit</b> để nhập và lưu lịch sử; lần phân tích sau sẽ tự lấy.
+            Chưa có số test kit (amonia/NO₂/NO₃/KH). Oxy DO lấy từ cảm biến nếu đã đo. Vào menu <b>Test Kit</b> để nhập các chỉ số còn lại.
           </p>
         )}
       </div>

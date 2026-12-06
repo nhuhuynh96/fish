@@ -114,6 +114,7 @@ Gửi vào `fish/ph/command`.
 | `{"action":"get_config"}` | Trả cấu hình hiện tại, sự kiện `modbus_config` |
 | `{"action":"read_regs","start":0,"count":10,"fc":3}` | Đọc thô tối đa 20 thanh ghi, sự kiện `regs` |
 | `{"action":"write_reg","reg":2000,"value":2}` | Ghi 1 thanh ghi (FC6) tới `addr` đang cấu hình. Ví dụ DO Renke: thanh ghi `0x07D0` (=2000) đổi địa chỉ slave |
+| `{"action":"do_calibrate","point":"sat100"}` | Hiệu chuẩn DO tại `do_addr`: ghi `0x1010=2` (100% bão hòa không khí). `point":"zero"` ghi `0x1010=1` (0 mg/L, dung dịch khử oxy) |
 | `{"action":"scan"}` | Thử địa chỉ 1–10 ở 4800/9600/19200 baud, sự kiện `scan_result` |
 
 `sensor_data` gửi pH thô của cảm biến; backend áp hiệu chỉnh `ph = ph_gain × ph_raw + ph_offset` của device `ph`:
@@ -135,6 +136,7 @@ Sự kiện trên `fish/ph/event`:
 | `command_error` | Lệnh sai hoặc đang bận |
 | `modbus_config` | Trả lời `modbus_config` / `get_config` |
 | `regs` | Trả lời `read_regs` |
+| `do_calibrate` | Đã gửi lệnh hiệu chuẩn DO (0x1010) |
 | `scan_started` / `scan_result` | Lệnh `scan` |
 | `power` / `power_timeout` / `power_status` | Nguồn TDS bật, tắt, tự tắt, trạng thái |
 

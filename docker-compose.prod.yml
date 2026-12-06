@@ -9,8 +9,9 @@
 services:
   backend:
     image: ${FISH_BACKEND_IMAGE:-ghcr.io/nhuhuynh96/fish-backend:latest}
-    pull_policy: always
+    # missing = dùng image local nếu đã có; pull khi chưa có (tránh treo khi GHCR private).
+    pull_policy: missing
 
   frontend:
     image: ${FISH_FRONTEND_IMAGE:-ghcr.io/nhuhuynh96/fish-frontend:latest}
-    pull_policy: always
+    pull_policy: missing

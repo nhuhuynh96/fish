@@ -123,6 +123,17 @@ export const api = {
     return json.data;
   },
 
+  async calibrateDO(deviceId, point) {
+    const res = await fetch(`${API_BASE}/devices/${deviceId}/do-calibrate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ point }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'DO calibrate failed');
+    return json.data;
+  },
+
   async getAdvice(deviceId, profile) {
     if (!deviceId) return null;
     const res = await fetch(`${API_BASE}/devices/${deviceId}/advice`, {

@@ -145,6 +145,18 @@ func (s *Service) SetPump(ctx context.Context, deviceID string, target string, s
 
 var ErrJobRunning = errors.New("đang có lượt đo, chờ xong rồi bấm lại")
 
+func (s *Service) CalibrateDO(ctx context.Context, deviceID, point string) error {
+	point = strings.ToLower(strings.TrimSpace(point))
+	if point != "sat100" && point != "zero" {
+		return fmt.Errorf("point must be \"sat100\" or \"zero\"")
+	}
+	id := strings.TrimSpace(deviceID)
+	if id == "" {
+		id = "ph"
+	}
+	return s.pub.PublishDOCalibrate(ctx, id, point)
+}
+
 func (s *Service) ClearQueue(ctx context.Context, deviceID string) error {
 	_ = deviceID
 	log.Printf("[Usecase] Xóa hàng đợi trên water")

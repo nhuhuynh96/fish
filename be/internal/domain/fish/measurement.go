@@ -84,6 +84,8 @@ type CommandPublisher interface {
 	PublishClearQueue(ctx context.Context, deviceID string) error
 	PublishSchedule(ctx context.Context, deviceID string, enabled bool, temp, ph, turb, tds int) error
 	PublishAutoToggle(ctx context.Context, deviceID string, enabled bool) error
+	// point: "sat100" | "zero" — ghi thanh ghi hiệu chuẩn DO trên firmware sensor-ph.
+	PublishDOCalibrate(ctx context.Context, deviceID string, point string) error
 }
 
 type EventHub interface {

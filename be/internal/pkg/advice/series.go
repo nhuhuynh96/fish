@@ -59,7 +59,7 @@ func BuildSeries(history []fish.Measurement) []Snapshot {
 		chrono[len(history)-1-i] = history[i]
 	}
 
-	var temp, ph, turb, tds hold
+	var temp, ph, turb, tds, do hold
 	out := make([]Snapshot, 0, len(chrono))
 	for _, m := range chrono {
 		t := m.CreatedAt
@@ -75,7 +75,10 @@ func BuildSeries(history []fish.Measurement) []Snapshot {
 		if m.TDS != nil {
 			tds = hold{v: cloneF(m.TDS), at: t}
 		}
-		if m.Temperature == nil && m.PH == nil && m.Turbidity == nil && m.TDS == nil {
+		if m.DOMgL != nil {
+			do = hold{v: cloneF(m.DOMgL), at: t}
+		}
+		if m.Temperature == nil && m.PH == nil && m.Turbidity == nil && m.TDS == nil && m.DOMgL == nil {
 			continue
 		}
 		out = append(out, Snapshot{
@@ -84,6 +87,7 @@ func BuildSeries(history []fish.Measurement) []Snapshot {
 			PH:          ph.valueAt(t),
 			Turbidity:   turb.valueAt(t),
 			TDS:         tds.valueAt(t),
+			DO:          do.valueAt(t),
 		})
 	}
 	return out
@@ -99,6 +103,8 @@ func metricValue(s Snapshot, metric string) *float64 {
 		return s.Turbidity
 	case "tds":
 		return s.TDS
+	case "do":
+		return s.DO
 	default:
 		return nil
 	}
@@ -114,6 +120,8 @@ func rawValue(m fish.Measurement, metric string) *float64 {
 		return m.Turbidity
 	case "tds":
 		return m.TDS
+	case "do":
+		return m.DOMgL
 	default:
 		return nil
 	}
@@ -280,6 +288,7 @@ func downsample(series []Snapshot, since time.Time, bucket time.Duration, maxPoi
 			PH:          roundPtr(s.PH, 2),
 			Turbidity:   roundPtr(s.Turbidity, 1),
 			TDS:         roundPtr(s.TDS, 0),
+			DO:          roundPtr(s.DO, 1),
 		})
 	}
 	return out

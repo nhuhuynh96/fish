@@ -130,6 +130,25 @@ void handleMqttCommand(const String &msg) {
         phManager.requestWriteReg(doc["reg"].as<int>(), doc["value"].as<int>());
         return;
     }
+    if (action == "do_calibrate" || action == "do_cal") {
+        String point = doc["point"] | "";
+        point.toLowerCase();
+        point.trim();
+        int value = 0;
+        if (point == "sat100" || point == "100" || point == "full") {
+            value = 2;
+        } else if (point == "zero" || point == "0") {
+            value = 1;
+        } else if (!doc["value"].isNull()) {
+            value = doc["value"].as<int>();
+        }
+        if (value != 1 && value != 2) {
+            publishCommandError("Lệnh do_calibrate cần point \"sat100\" hoặc \"zero\". Ví dụ: {\"action\":\"do_calibrate\",\"point\":\"sat100\"}");
+            return;
+        }
+        phManager.requestDoCalibrate(value);
+        return;
+    }
     if (action == "scan") {
         phManager.requestScan();
         return;

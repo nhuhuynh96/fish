@@ -310,6 +310,36 @@ func (h *FishHandler) ListEvents(c *gin.Context) {
 	respond.OK(c, list)
 }
 
+// 5b. Hiệu chuẩn DO trên cảm biến RS485 (sat100 / zero)
+func (h *FishHandler) CalibrateDO(c *gin.Context) {
+	deviceID := c.Param("id")
+	if deviceID == "" {
+		respond.BadRequest(c, "missing device id")
+		return
+	}
+	var req struct {
+		Point string `json:"point"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respond.BadRequest(c, "invalid body: point required")
+		return
+	}
+	point := strings.ToLower(strings.TrimSpace(req.Point))
+	if point != "sat100" && point != "zero" {
+		respond.BadRequest(c, "point must be \"sat100\" or \"zero\"")
+		return
+	}
+	if err := h.svc.CalibrateDO(c.Request.Context(), deviceID, point); err != nil {
+		respond.InternalError(c, err.Error())
+		return
+	}
+	respond.OK(c, gin.H{
+		"message": "DO calibration command sent",
+		"device":  deviceID,
+		"point":   point,
+	})
+}
+
 // 6. Lấy cấu hình hiệu chuẩn cảm biến
 func (h *FishHandler) GetCalibration(c *gin.Context) {
 	deviceID := c.Param("id")

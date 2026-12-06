@@ -124,6 +124,23 @@ export default function CalibrationPanel({ deviceId, latestMeasurement }) {
     }
   };
 
+  const handleDoCal = async (point) => {
+    setSaving(true);
+    setMessage('');
+    try {
+      await api.calibrateDO(PH_DEVICE, point);
+      setMessage(
+        point === 'sat100'
+          ? 'Đã gửi hiệu chuẩn DO 100% bão hòa. Ngâm đầu dò trong không khí ẩm / nước bão hòa không khí rồi đợi ổn định trước khi bấm.'
+          : 'Đã gửi hiệu chuẩn DO 0%. Ngâm đầu dò trong dung dịch khử oxy rồi đợi ổn định trước khi bấm.'
+      );
+    } catch (e) {
+      setMessage('Lỗi: ' + e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const applyTdsVoltage = () => {
     if (latestMeasurement?.tds_voltage != null) {
       setTds((prev) => ({
@@ -172,6 +189,31 @@ export default function CalibrationPanel({ deviceId, latestMeasurement }) {
             <label>Offset
               <input type="number" step="0.0001" value={ph.ph_offset} onChange={handlePh('ph_offset')} />
             </label>
+          </fieldset>
+
+          <fieldset className="cal-fieldset">
+            <legend>DO / oxy hòa tan (trên cảm biến)</legend>
+            <p style={{ color: 'var(--text-dim)', fontSize: '0.75rem', marginBottom: '8px' }}>
+              Ghi trực tiếp vào cảm biến RS485 (thanh ghi 0x1010). Không lưu trên backend.
+              sat100: đầu dò trong không khí ẩm hoặc nước bão hòa không khí. zero: dung dịch khử oxy (hiếm khi cần).
+            </p>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => handleDoCal('sat100')}>
+                Hiệu chuẩn 100%
+              </button>
+              <button type="button" className="btn-secondary" disabled={saving || loading} onClick={() => handleDoCal('zero')}>
+                Hiệu chuẩn 0%
+              </button>
+            </div>
+            {latestMeasurement && (
+              <p style={{ color: 'var(--text-dim)', fontSize: '0.75rem', marginTop: '8px' }}>
+                DO gần nhất:{' '}
+                {latestMeasurement.do_mg_l != null ? `${latestMeasurement.do_mg_l.toFixed(2)} mg/L` : '--'}
+                {latestMeasurement.do_saturation_pct != null
+                  ? ` · ${latestMeasurement.do_saturation_pct.toFixed(1)}% sat`
+                  : ''}
+              </p>
+            )}
           </fieldset>
 
           <fieldset className="cal-fieldset">
